@@ -1,10 +1,13 @@
-from sqlalchemy import String, select
+
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import (
     create_async_engine,
     async_sessionmaker,
     AsyncSession,
 )
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from app.database.base import Base
+from app.models.request import ChatRequests
 
 
 DATABASE_URL = "sqlite+aiosqlite:///requests.db"
@@ -19,19 +22,6 @@ async_session = async_sessionmaker(
     class_=AsyncSession,
     expire_on_commit=False,
 )
-
-
-class Base(DeclarativeBase):
-    pass
-
-
-class ChatRequests(Base):
-    __tablename__ = "chat_requests"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    ip_address: Mapped[str] = mapped_column(String, index=True)
-    prompt: Mapped[str] = mapped_column(String)
-    response: Mapped[str] = mapped_column(String)
 
 
 async def get_user_requests(

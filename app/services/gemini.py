@@ -1,9 +1,10 @@
+
 import logging
 
 from google import genai
 from google.genai import errors, types
 
-from config import config_obj
+from app.core.config import config_obj
 
 
 logger = logging.getLogger(__name__)
