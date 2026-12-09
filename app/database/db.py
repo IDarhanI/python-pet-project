@@ -26,10 +26,16 @@ async_session = async_sessionmaker(
 
 async def get_user_requests(
     ip_address: str,
+    skip: int = 0,
+    limit: int = 10,
 ) -> list[ChatRequests]:
     async with async_session() as session:
-        query = select(ChatRequests).where(
-            ChatRequests.ip_address == ip_address
+        query = (
+            select(ChatRequests)
+            .where(ChatRequests.ip_address == ip_address)
+            .order_by(ChatRequests.id.desc())
+            .offset(skip)
+            .limit(limit)
         )
 
         result = await session.execute(query)

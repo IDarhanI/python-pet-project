@@ -2,7 +2,10 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
+from app.core.limiter import limiter
 from app.database.db import Base, engine
 from app.routers.requests import router as requests_router
 
@@ -31,6 +34,12 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Мой старт",
     lifespan=lifespan,
+)
+
+app.state.limiter = limiter
+app.add_exception_handler(
+    RateLimitExceeded,
+    _rate_limit_exceeded_handler,
 )
 
 app.include_router(requests_router)

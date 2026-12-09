@@ -1,5 +1,6 @@
+from fastapi import APIRouter, HTTPException, Query, Request, status
 
-from fastapi import APIRouter, HTTPException, Request, status
+from app.core.limiter import limiter
 
 from app.database.db import get_user_requests, add_request_data
 from app.schemas.request import (
@@ -22,11 +23,17 @@ router = APIRouter()
     "/requests",
     response_model=RequestsList,
 )
-async def get_my_requests(request: Request):
+async def get_my_requests(
+    request: Request,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=10, ge=1, le=100),
+):
     user_ip_address = request.client.host
 
     user_requests = await get_user_requests(
-        ip_address=user_ip_address
+        ip_address=user_ip_address,
+        skip=skip,
+        limit=limit,
     )
 
     return {"requests": user_requests}
@@ -37,6 +44,7 @@ async def get_my_requests(request: Request):
     response_model=PromptResponse,
     status_code=status.HTTP_201_CREATED,
 )
+@limiter.limit("5/minute")
 async def send_prompt(
     request: Request,
     body: PromptRequest,
