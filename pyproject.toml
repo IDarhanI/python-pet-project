@@ -5,9 +5,10 @@ description = "FastAPI application with Google Gemini integration"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "aiosqlite>=0.22.1",
     "fastapi>=0.162.0",
     "google-genai>=3.0.0",
     "pydantic-settings>=2.0.0",
-    "sqlalchemy>=2.1.8",
+    "sqlalchemy[asyncio]>=2.1.8",
     "uvicorn>=0.54.0",
 ]

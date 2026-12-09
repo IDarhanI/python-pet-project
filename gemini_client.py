@@ -1,4 +1,3 @@
-
 import logging
 
 from google import genai
@@ -29,11 +28,11 @@ class GeminiRequestError(Exception):
     """Gemini отклонил запрос."""
 
 
-def get_answer_from_gemini(prompt: str) -> str:
+async def get_answer_from_gemini(prompt: str) -> str:
     logger.info("Отправляем запрос Gemini")
 
     try:
-        response = client.models.generate_content(
+        response = await client.aio.models.generate_content(
             model="gemini-3.5-flash-lite",
             contents=prompt,
         )
@@ -61,6 +60,9 @@ def get_answer_from_gemini(prompt: str) -> str:
             "Gemini не смог обработать запрос"
         ) from error
 
+    except GeminiUnavailableError:
+        raise
+
     except Exception as error:
         logger.exception("Ошибка при обращении к Gemini")
 
@@ -75,4 +77,3 @@ def get_answer_from_gemini(prompt: str) -> str:
         raise GeminiUnavailableError(
             "Не удалось связаться с Gemini"
         ) from error
-

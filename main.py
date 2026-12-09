@@ -1,8 +1,14 @@
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request, status
 
-from db import Base, engine, get_user_requests, add_request_data
+from db import (
+    Base,
+    engine,
+    get_user_requests,
+    add_request_data,
+)
 from gemini_client import (
     get_answer_from_gemini,
     GeminiTimeoutError,
@@ -12,16 +18,20 @@ from gemini_client import (
 from schemas import (
     PromptRequest,
     PromptResponse,
-    RequestOut,
     RequestsList,
 )
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+
     print("Все таблицы созданы")
+
     yield
+
+    await engine.dispose()
 
 
 app = FastAPI(
@@ -34,10 +44,10 @@ app = FastAPI(
     "/requests",
     response_model=RequestsList,
 )
-def get_my_requests(request: Request):
+async def get_my_requests(request: Request):
     user_ip_address = request.client.host
 
-    user_requests = get_user_requests(
+    user_requests = await get_user_requests(
         ip_address=user_ip_address
     )
 
@@ -49,11 +59,14 @@ def get_my_requests(request: Request):
     response_model=PromptResponse,
     status_code=status.HTTP_201_CREATED,
 )
-def send_prompt(request: Request, body: PromptRequest):
+async def send_prompt(
+    request: Request,
+    body: PromptRequest,
+):
     user_ip_address = request.client.host
 
     try:
-        answer = get_answer_from_gemini(body.prompt)
+        answer = await get_answer_from_gemini(body.prompt)
 
     except GeminiTimeoutError as error:
         raise HTTPException(
@@ -73,7 +86,7 @@ def send_prompt(request: Request, body: PromptRequest):
             detail=str(error),
         ) from error
 
-    add_request_data(
+    await add_request_data(
         ip_address=user_ip_address,
         prompt=body.prompt,
         response=answer,
