@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+
+requests.db
+*.db
+
+.idea/
+__pycache__/
+*.py[cod]
+
+.venv/
