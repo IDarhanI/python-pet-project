@@ -1,7 +1,6 @@
-
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Body, Request, HTTPException, status
+from fastapi import FastAPI, HTTPException, Request, status
 
 from db import Base, engine, get_user_requests, add_request_data
 from gemini_client import (
@@ -9,6 +8,12 @@ from gemini_client import (
     GeminiTimeoutError,
     GeminiUnavailableError,
     GeminiRequestError,
+)
+from schemas import (
+    PromptRequest,
+    PromptResponse,
+    RequestOut,
+    RequestsList,
 )
 
 
@@ -25,7 +30,10 @@ app = FastAPI(
 )
 
 
-@app.get("/requests")
+@app.get(
+    "/requests",
+    response_model=RequestsList,
+)
 def get_my_requests(request: Request):
     user_ip_address = request.client.host
 
@@ -38,16 +46,14 @@ def get_my_requests(request: Request):
 
 @app.post(
     "/requests",
+    response_model=PromptResponse,
     status_code=status.HTTP_201_CREATED,
 )
-def send_prompt(
-    request: Request,
-    prompt: str = Body(embed=True),
-):
+def send_prompt(request: Request, body: PromptRequest):
     user_ip_address = request.client.host
 
     try:
-        answer = get_answer_from_gemini(prompt)
+        answer = get_answer_from_gemini(body.prompt)
 
     except GeminiTimeoutError as error:
         raise HTTPException(
@@ -69,8 +75,8 @@ def send_prompt(
 
     add_request_data(
         ip_address=user_ip_address,
-        prompt=prompt,
+        prompt=body.prompt,
         response=answer,
     )
 
-    return {"answer": answer}
+    return PromptResponse(answer=answer)
