@@ -1,4 +1,4 @@
-
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -7,16 +7,25 @@ from app.database.db import Base, engine
 from app.routers.requests import router as requests_router
 
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+)
+
+logger = logging.getLogger(__name__)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
 
-    print("Все таблицы созданы")
+    logger.info("Все таблицы созданы")
 
     yield
 
     await engine.dispose()
+    logger.info("Соединение с базой данных закрыто")
 
 
 app = FastAPI(

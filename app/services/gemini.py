@@ -62,6 +62,7 @@ async def get_answer_from_gemini(prompt: str) -> str:
         ) from error
 
     except GeminiUnavailableError:
+
         raise
 
     except Exception as error:
