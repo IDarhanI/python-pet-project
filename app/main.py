@@ -6,7 +6,6 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 from app.core.limiter import limiter
-from app.database.base import Base
 from app.database.db import engine
 from app.routers.requests import router as requests_router
 
@@ -20,11 +19,6 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
-
-    logger.info("Все таблицы созданы")
-
     yield
 
     await engine.dispose()
