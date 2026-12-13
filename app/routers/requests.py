@@ -1,20 +1,18 @@
 from fastapi import APIRouter, HTTPException, Query, Request, status
 
 from app.core.limiter import limiter
-
-from app.database.db import get_user_requests, add_request_data
+from app.database.db import add_request_data, get_user_requests
 from app.schemas.request import (
     PromptRequest,
     PromptResponse,
     RequestsList,
 )
 from app.services.gemini import (
-    get_answer_from_gemini,
+    GeminiRequestError,
     GeminiTimeoutError,
     GeminiUnavailableError,
-    GeminiRequestError,
+    get_answer_from_gemini,
 )
-
 
 router = APIRouter()
 

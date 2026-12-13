@@ -6,9 +6,9 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 from app.core.limiter import limiter
-from app.database.db import Base, engine
+from app.database.base import Base
+from app.database.db import engine
 from app.routers.requests import router as requests_router
-
 
 logging.basicConfig(
     level=logging.INFO,

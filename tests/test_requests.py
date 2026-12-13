@@ -1,10 +1,10 @@
-import pytest  # понадобится позже для параметризации, пока можно не трогать
 from unittest.mock import AsyncMock
-from fastapi import status # статус-коды как константы: status.HTTP_200_OK
+
+from fastapi import status  # статус-коды как константы: status.HTTP_200_OK
+
+from app.main import app
 from app.routers import requests as requests_router_module
 from app.services.gemini import GeminiUnavailableError
-from app.main import app
-
 
 
 async def test_get_requests_returns_empty_list(client):
@@ -15,10 +15,12 @@ async def test_get_requests_returns_empty_list(client):
     """
 
     # Act: отправляем GET-запрос на эндпоинт истории запросов.
-    response = await client.get('/requests')  # TODO: какой путь у эндпоинта?
+    response = await client.get("/requests")  # TODO: какой путь у эндпоинта?
 
     # Assert 1: проверяем HTTP-статус ответа.
-    assert response.status_code == status.HTTP_200_OK  # TODO: какой статус ждём при успехе?
+    assert (
+        response.status_code == status.HTTP_200_OK
+    )  # TODO: какой статус ждём при успехе?
 
     # Assert 2: распарси тело ответа в Python-объект.
     body = response.json()
@@ -36,7 +38,9 @@ async def test_post_request_saves_to_history(client, mock_gemini):
 
     # Act: отправляем POST с телом запроса.
     # Подсказка: у client.post второй аргумент json=...
-    response = await client.post("/requests", json={'prompt': text_prompt})  # TODO: путь и поле тела (смотри PromptRequest)
+    response = await client.post(
+        "/requests", json={"prompt": text_prompt}
+    )  # TODO: путь и поле тела (смотри PromptRequest)
 
     # Assert 1: статус. Подсказка: в роутере POST возвращает не 200.
     assert response.status_code == status.HTTP_201_CREATED
@@ -54,9 +58,11 @@ async def test_post_request_saves_to_history(client, mock_gemini):
 async def test_post_request_with_empty_prompt_returns_422(client, mock_gemini):
     """Пустой prompt должен отклоняться Pydantic до вызова Gemini."""
 
-    response = await client.post("/requests", json={"prompt": ""})  # TODO: какой prompt «плохой»? (смотри PromptRequest)
+    response = await client.post(
+        "/requests", json={"prompt": ""}
+    )  # TODO: какой prompt «плохой»? (смотри PromptRequest)
 
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT # TODO
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT  # TODO
 
     # Важная проверка: mock НЕ должен был быть вызван —
     # значит, валидация отсекла запрос до похода в Gemini.
@@ -66,12 +72,20 @@ async def test_post_request_with_empty_prompt_returns_422(client, mock_gemini):
 async def test_post_request_when_gemini_unavailable(client, monkeypatch):
     """Если Gemini недоступен, API должен вернуть 503."""
 
-    failing_gemini = AsyncMock(side_effect=GeminiUnavailableError("Gemini недоступен"))  # TODO: импортируй исключение из app.services.gemini
-    monkeypatch.setattr(requests_router_module, "get_answer_from_gemini", failing_gemini)  # TODO: те же два аргумента, что и в фикстуре mock_gemini
+    failing_gemini = AsyncMock(
+        side_effect=GeminiUnavailableError("Gemini недоступен")
+    )  # TODO: импортируй исключение из app.services.gemini
+    monkeypatch.setattr(
+        requests_router_module, "get_answer_from_gemini", failing_gemini
+    )  # TODO: те же два аргумента, что и в фикстуре mock_gemini
 
-    response = await client.post("/requests", json={"prompt": "Расскажи, что такое FastAPI"})
+    response = await client.post(
+        "/requests", json={"prompt": "Расскажи, что такое FastAPI"}
+    )
 
-    assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE  # TODO: какой код маппится на GeminiUnavailableError в роутере?
+    assert (
+        response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+    )  # TODO: какой код маппится на GeminiUnavailableError в роутере?
 
 
 async def test_get_requests_pagination(client, mock_gemini):
@@ -119,9 +133,13 @@ async def test_rate_limit_returns_429(client, mock_gemini, monkeypatch):
 
     # Отправь 5 POST — все должны пройти (какой статус?)
     for _ in range(5):
-        response = await client.post("/requests", json={"prompt": "Расскажи, что такое FastAPI"})
+        response = await client.post(
+            "/requests", json={"prompt": "Расскажи, что такое FastAPI"}
+        )
         assert response.status_code == status.HTTP_201_CREATED
 
     # 6-й запрос — должен получить 429.
-    response = await client.post("/requests", json={"prompt": "Расскажи, что такое FastAPI"})
+    response = await client.post(
+        "/requests", json={"prompt": "Расскажи, что такое FastAPI"}
+    )
     assert response.status_code == status.HTTP_429_TOO_MANY_REQUESTS

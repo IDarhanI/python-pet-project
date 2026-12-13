@@ -1,11 +1,9 @@
-
 import logging
 
 from google import genai
 from google.genai import errors, types
 
 from app.core.config import config_obj
-
 
 logger = logging.getLogger(__name__)
 
@@ -41,41 +39,27 @@ async def get_answer_from_gemini(prompt: str) -> str:
         answer = response.text
 
         if not answer:
-            raise GeminiUnavailableError(
-                "Gemini вернул пустой ответ"
-            )
+            raise GeminiUnavailableError("Gemini вернул пустой ответ")
 
         logger.info("Получен ответ Gemini")
 
         return answer
 
     except errors.APIError as error:
-        logger.exception("Ошибка API Gemini: %s", error)
+        logger.exception("Ошибка API Gemini: %s")
 
         if error.code == 429 or error.code >= 500:
-            raise GeminiUnavailableError(
-                "Gemini временно недоступен"
-            ) from error
+            raise GeminiUnavailableError("Gemini временно недоступен") from error
 
-        raise GeminiRequestError(
-            "Gemini не смог обработать запрос"
-        ) from error
+        raise GeminiRequestError("Gemini не смог обработать запрос") from error
 
     except GeminiUnavailableError:
-
         raise
 
     except Exception as error:
         logger.exception("Ошибка при обращении к Gemini")
 
-        if (
-            isinstance(error, TimeoutError)
-            or "timeout" in type(error).__name__.lower()
-        ):
-            raise GeminiTimeoutError(
-                "Истекло время ожидания ответа Gemini"
-            ) from error
+        if isinstance(error, TimeoutError) or "timeout" in type(error).__name__.lower():
+            raise GeminiTimeoutError("Истекло время ожидания ответа Gemini") from error
 
-        raise GeminiUnavailableError(
-            "Не удалось связаться с Gemini"
-        ) from error
+        raise GeminiUnavailableError("Не удалось связаться с Gemini") from error

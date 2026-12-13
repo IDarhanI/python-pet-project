@@ -1,7 +1,6 @@
 import os
-
 from unittest.mock import AsyncMock
-from app.services import gemini
+
 # этот импорт добавь в начало conftest.py — нужен, чтобы подменить функцию
 from app.routers import requests as requests_router_module
 
@@ -61,7 +60,9 @@ def mock_gemini(monkeypatch):
     Тесты не должны ходить в реальный API Google: это медленно,
     платно и делает тесты нестабильными.
     """
-    fake_gemini = AsyncMock(return_value="Тестовый ответ от Gemini")  # TODO: какую строку вернёт «Gemini»?
+    fake_gemini = AsyncMock(
+        return_value="Тестовый ответ от Gemini"
+    )  # TODO: какую строку вернёт «Gemini»?
 
     monkeypatch.setattr(
         requests_router_module,
