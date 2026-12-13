@@ -5,12 +5,11 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+from app.core.config import config_obj
 from app.models.request import ChatRequests
 
-DATABASE_URL = "sqlite+aiosqlite:///requests.db"
-
 engine = create_async_engine(
-    url=DATABASE_URL,
+    url=config_obj.database_url,
     echo=False,
 )
 
