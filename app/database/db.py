@@ -71,3 +71,10 @@ async def create_user(username: str, hashed_password: str) -> User:
         # После commit объект не знает свой id — перечитываем его из БД
         await session.refresh(user)
         return user
+
+
+async def get_user_by_id(user_id: int) -> User | None:
+    async with async_session() as session:
+        query = select(User).where(User.id == user_id)
+        result = await session.execute(query)
+        return result.scalar_one_or_none()

@@ -3,7 +3,8 @@ import os
 # До импорта приложения: чтобы конфиг не требовал реальный .env в тестах.
 # Важно: импорт app тянет за собой config_obj, поэтому переменные
 # окружения выставляются строго раньше всех импортов из app.*.
-os.environ.setdefault("JWT_SECRET", "test-secret-key-for-tests-only")
+# Минимум 32 байта — иначе PyJWT предупреждает о небезопасной длине HMAC-ключа
+os.environ.setdefault("JWT_SECRET", "test-secret-key-for-tests-only-32bytes")
 os.environ.setdefault("GEMINI_API_KEY", "test-api-key")
 
 from unittest.mock import AsyncMock
@@ -53,6 +54,31 @@ async def client(test_db):
         base_url="http://test",
     ) as async_client:
         yield async_client
+
+
+@pytest_asyncio.fixture
+async def authorized_client(client):
+    """Клиент с готовым Authorization-заголовком.
+
+    Регистрирует тестового пользователя и логинится через реальные
+    эндпоинты — заодно каждый тест косвенно проверяет, что они работают.
+    """
+    await client.post(
+        "/auth/register",
+        json={"username": "testuser", "password": "testpassword123"},
+    )
+
+    # /auth/login принимает form-data (стандарт OAuth2), поэтому data=, а не json=
+    login_response = await client.post(
+        "/auth/login",
+        data={"username": "testuser", "password": "testpassword123"},
+    )
+    token = login_response.json()["access_token"]
+
+    # Заголовок по умолчанию: уйдёт с каждым запросом этого клиента
+    client.headers["Authorization"] = f"Bearer {token}"
+
+    return client
 
 
 @pytest.fixture
