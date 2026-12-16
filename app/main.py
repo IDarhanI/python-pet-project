@@ -7,6 +7,7 @@ from slowapi.errors import RateLimitExceeded
 
 from app.core.limiter import limiter
 from app.database.db import engine
+from app.routers.auth import router as auth_router
 from app.routers.requests import router as requests_router
 
 logging.basicConfig(
@@ -36,4 +37,5 @@ app.add_exception_handler(
     _rate_limit_exceeded_handler,
 )
 
+app.include_router(auth_router)
 app.include_router(requests_router)

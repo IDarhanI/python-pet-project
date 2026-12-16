@@ -3,6 +3,7 @@ import os
 # До импорта приложения: чтобы конфиг не требовал реальный .env в тестах.
 # Важно: импорт app тянет за собой config_obj, поэтому переменные
 # окружения выставляются строго раньше всех импортов из app.*.
+os.environ.setdefault("JWT_SECRET", "test-secret-key-for-tests-only")
 os.environ.setdefault("GEMINI_API_KEY", "test-api-key")
 
 from unittest.mock import AsyncMock

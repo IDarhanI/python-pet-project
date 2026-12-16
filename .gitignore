@@ -1,9 +1,11 @@
 .env
 .env.*
 !.env.example
+CHEATSHEET.md
 
 requests.db
 *.db
+*.db.bak
 
 .idea/
 __pycache__/
