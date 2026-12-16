@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import (
 
 from app.core.config import config_obj
 from app.models.request import ChatRequests
+from app.models.user import User
 
 engine = create_async_engine(
     url=config_obj.database_url,
@@ -53,3 +54,20 @@ async def add_request_data(
 
         session.add(new_request)
         await session.commit()
+
+
+async def get_user_by_username(username: str) -> User | None:
+    async with async_session() as session:
+        query = select(User).where(User.username == username)
+        result = await session.execute(query)
+        return result.scalar_one_or_none()
+
+
+async def create_user(username: str, hashed_password: str) -> User:
+    async with async_session() as session:
+        user = User(username=username, hashed_password=hashed_password)
+        session.add(user)
+        await session.commit()
+        # После commit объект не знает свой id — перечитываем его из БД
+        await session.refresh(user)
+        return user

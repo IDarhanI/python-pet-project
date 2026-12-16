@@ -1,11 +1,11 @@
 import os
-from unittest.mock import AsyncMock
-
-# этот импорт добавь в начало conftest.py — нужен, чтобы подменить функцию
-from app.routers import requests as requests_router_module
 
 # До импорта приложения: чтобы конфиг не требовал реальный .env в тестах.
+# Важно: импорт app тянет за собой config_obj, поэтому переменные
+# окружения выставляются строго раньше всех импортов из app.*.
 os.environ.setdefault("GEMINI_API_KEY", "test-api-key")
+
+from unittest.mock import AsyncMock
 
 import pytest
 import pytest_asyncio
@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.database import db as db_module
 from app.database.base import Base
 from app.main import app
+from app.routers import requests as requests_router_module
 
 
 @pytest_asyncio.fixture
@@ -60,13 +61,11 @@ def mock_gemini(monkeypatch):
     Тесты не должны ходить в реальный API Google: это медленно,
     платно и делает тесты нестабильными.
     """
-    fake_gemini = AsyncMock(
-        return_value="Тестовый ответ от Gemini"
-    )  # TODO: какую строку вернёт «Gemini»?
+    fake_gemini = AsyncMock(return_value="Тестовый ответ от Gemini")
 
     monkeypatch.setattr(
         requests_router_module,
-        "get_answer_from_gemini",  # TODO: как называется функция в app/services/gemini.py?
+        "get_answer_from_gemini",
         fake_gemini,
     )
 
