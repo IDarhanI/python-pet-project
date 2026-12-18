@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]       # запускать при пуше в main
+  pull_request:
+    branches: [main]       # и при PR в main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest  # GitHub даёт чистую виртуалку с Ubuntu
+
+    steps:
+      - name: Забрать код репозитория
+        uses: actions/checkout@v4   # готовое действие: git clone внутрь runner'а
+
+      - name: Установить uv
+        uses: astral-sh/setup-uv@v5  # официальное действие Astral
+
+      - name: Установить зависимости
+        run: uv sync --frozen
+
+      - name: Линтер
+        run: uv run ruff check .
+
+      - name: Форматтер (режим проверки)
+        run: uv run ruff format --check .
+
+      - name: Тесты
+        run: uv run pytest -v
