@@ -1,0 +1,32 @@
+# Git
+.git
+.gitignore
+
+# Секреты — никогда в образ
+.env
+.env.*
+!.env.example
+
+# Виртуальное окружение и кэши Python
+.venv
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.ruff_cache
+
+# Локальная БД и бэкапы — данные живут в volume, не в образе
+requests.db
+*.db
+*.db.bak
+*.sqlite
+*.sqlite3
+
+# Локальные/личные файлы
+CHEATSHEET.md
+README.md
+
+# Docker-файлы (не нужны внутри образа)
+Dockerfile
+.dockerignore
+docker-compose.ymldata/
