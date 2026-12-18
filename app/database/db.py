@@ -22,14 +22,14 @@ async_session = async_sessionmaker(
 
 
 async def get_user_requests(
-    ip_address: str,
+    user_id: int,
     skip: int = 0,
     limit: int = 10,
 ) -> list[ChatRequests]:
     async with async_session() as session:
         query = (
             select(ChatRequests)
-            .where(ChatRequests.ip_address == ip_address)
+            .where(ChatRequests.user_id == user_id)
             .order_by(ChatRequests.id.desc())
             .offset(skip)
             .limit(limit)
@@ -41,13 +41,13 @@ async def get_user_requests(
 
 
 async def add_request_data(
-    ip_address: str,
+    user_id: int,
     prompt: str,
     response: str,
 ) -> None:
     async with async_session() as session:
         new_request = ChatRequests(
-            ip_address=ip_address,
+            user_id=user_id,
             prompt=prompt,
             response=response,
         )

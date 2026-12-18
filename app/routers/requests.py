@@ -29,10 +29,9 @@ async def get_my_requests(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=10, ge=1, le=100),
 ):
-    user_ip_address = request.client.host
 
     user_requests = await get_user_requests(
-        ip_address=user_ip_address,
+        user_id=current_user.id,
         skip=skip,
         limit=limit,
     )
@@ -51,8 +50,6 @@ async def send_prompt(
     body: PromptRequest,
     current_user: User = Depends(get_current_user),
 ):
-    user_ip_address = request.client.host
-
     try:
         answer = await get_answer_from_gemini(body.prompt)
 
@@ -75,7 +72,7 @@ async def send_prompt(
         ) from error
 
     await add_request_data(
-        ip_address=user_ip_address,
+        user_id=current_user.id,
         prompt=body.prompt,
         response=answer,
     )
