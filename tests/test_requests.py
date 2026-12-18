@@ -111,3 +111,26 @@ async def test_requests_require_authorization(client):
 
     post_response = await client.post("/requests", json={"prompt": "Привет"})
     assert post_response.status_code == status.HTTP_401_UNAUTHORIZED
+
+
+async def test_users_see_only_their_own_history(
+    authorized_client, second_authorized_client, mock_gemini
+):
+    """Каждый пользователь видит в истории только свои запросы."""
+    response = await authorized_client.post(
+        "/requests", json={"prompt": "Запрос первого пользователя"}
+    )
+    assert response.status_code == status.HTTP_201_CREATED
+
+    response = await second_authorized_client.post(
+        "/requests", json={"prompt": "Запрос второго пользователя"}
+    )
+    assert response.status_code == status.HTTP_201_CREATED
+
+    first_history = (await authorized_client.get("/requests")).json()["requests"]
+    assert [r["prompt"] for r in first_history] == ["Запрос первого пользователя"]
+
+    second_history = (await second_authorized_client.get("/requests")).json()[
+        "requests"
+    ]
+    assert [r["prompt"] for r in second_history] == ["Запрос второго пользователя"]

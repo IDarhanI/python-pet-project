@@ -56,22 +56,17 @@ async def client(test_db):
         yield async_client
 
 
-@pytest_asyncio.fixture
-async def authorized_client(client):
-    """Клиент с готовым Authorization-заголовком.
-
-    Регистрирует тестового пользователя и логинится через реальные
-    эндпоинты — заодно каждый тест косвенно проверяет, что они работают.
-    """
+async def _register_and_login(client, username: str, password: str):
+    """Регистрирует пользователя и ставит клиенту Authorization-заголовок."""
     await client.post(
         "/auth/register",
-        json={"username": "testuser", "password": "testpassword123"},
+        json={"username": username, "password": password},
     )
 
     # /auth/login принимает form-data (стандарт OAuth2), поэтому data=, а не json=
     login_response = await client.post(
         "/auth/login",
-        data={"username": "testuser", "password": "testpassword123"},
+        data={"username": username, "password": password},
     )
     token = login_response.json()["access_token"]
 
@@ -79,6 +74,25 @@ async def authorized_client(client):
     client.headers["Authorization"] = f"Bearer {token}"
 
     return client
+
+
+@pytest_asyncio.fixture
+async def authorized_client(client):
+    """Клиент, авторизованный под первым тестовым пользователем."""
+    return await _register_and_login(client, "testuser", "testpassword123")
+
+
+@pytest_asyncio.fixture
+async def second_authorized_client(test_db):
+    """Клиент, авторизованный под вторым тестовым пользователем.
+
+    Отдельный AsyncClient: у каждого пользователя свой токен
+    в заголовке по умолчанию.
+    """
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        await _register_and_login(ac, "seconduser", "secondpassword123")
+        yield ac
 
 
 @pytest.fixture
